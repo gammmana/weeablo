@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.weeablo-*/
+Weeablo/
+*.bin
+*.BIN
+*.cue
+*.iso
+*.chd
+*.srm
+*.mcd
+*.state*
