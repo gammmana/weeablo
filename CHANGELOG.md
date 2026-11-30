@@ -1,5 +1,10 @@
 # Weeablo changelog
 
+## 0.1.4 (2026-11-30)
+
+- Griswold’s shared storage now opens after restarting the emulator and restoring a state made on this build. Circle retries the card and shows **Card ready** or **Retry failed**.
+- Existing character, world and stash files carry over. Load a native save when switching disc versions, then make a fresh emulator state.
+
 ## 0.1.3 (2026-11-28)
 
 - English button prompts across menus, spellbook, inventory, quests, books and credits now match Japanese PlayStation controls (Circle for select/continue, Cross for back, Triangle to read/use/view).
