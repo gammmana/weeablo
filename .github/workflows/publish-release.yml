@@ -1,0 +1,90 @@
+name: Publish Release Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.5)"
+        required: true
+        type: string
+      staging_branch:
+        description: "Temporary staging branch (e.g. release-staging/v0.1.5)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate inputs
+        env:
+          TAG: ${{ inputs.tag }}
+          STAGING_BRANCH: ${{ inputs.staging_branch }}
+        run: |
+          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'
+          echo "$STAGING_BRANCH" | grep -Eq '^release-staging/v[0-9]+\.[0-9]+\.[0-9]+$'
+
+      - name: Checkout staging assets
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.staging_branch }}
+          path: staged
+
+      - name: Verify staged OTA assets and upload to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, subprocess, tempfile
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          staged = Path("staged")
+          latest = json.loads((staged / "latest.json").read_text())
+          assert "v" + latest["version"] == tag, latest
+          cat_name = latest["catalog_asset"]
+          assert re.fullmatch(r"catalog-[0-9a-f]{64}\.json", cat_name), cat_name
+          cat_path = staged / cat_name
+          cat_sha = hashlib.sha256(cat_path.read_bytes()).hexdigest()
+          assert cat_sha == latest["catalog_sha256"] and cat_name == f"catalog-{cat_sha}.json"
+          catalog = json.loads(cat_path.read_text())
+          assert catalog["latest_sha256"] == latest["target_sha256"]
+
+          assets = [staged / "latest.json", cat_path, staged / "weeablo-updater-onion.zip"]
+          for edge in catalog["edges"]:
+              if edge["tag"] == tag:
+                  p = staged / edge["asset"]
+                  assert hashlib.sha256(p.read_bytes()).hexdigest() == edge["sha256"]
+                  assert p.stat().st_size == edge["bytes"]
+                  assets.append(p)
+          assert len(assets) >= 4, "Missing .wpatch for release tag"
+
+          rel = json.loads(subprocess.check_output(
+              ["gh", "release", "view", tag, "--json", "isDraft"]
+          ))
+          assert rel["isDraft"], f"Release {tag} must be a draft before uploading"
+
+          subprocess.run(
+              ["gh", "release", "upload", tag, "--clobber", *[str(a) for a in assets]],
+              check=True,
+          )
+          with tempfile.TemporaryDirectory() as tmp:
+              subprocess.run(["gh", "release", "download", tag, "-D", tmp], check=True)
+              for a in assets:
+                  dl = Path(tmp) / a.name
+                  assert hashlib.sha256(dl.read_bytes()).hexdigest() == hashlib.sha256(a.read_bytes()).hexdigest()
+          subprocess.run(["gh", "release", "edit", tag, "--draft=false", "--latest"], check=True)
+          print(f"Published {tag} with {len(assets)} verified assets.")
+          PY
+
+      - name: Delete temporary staging branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGING_BRANCH: ${{ inputs.staging_branch }}
+        run: |
+          gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/${STAGING_BRANCH}"

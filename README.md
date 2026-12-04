@@ -13,7 +13,7 @@ A PS1 *Diablo* mod with English text, Japanese voices, and quality-of-life impro
 
 ## Install
 
-Use your original **Japanese PS1 disc (`SLPS-01416`)** as a single raw MODE2/2352 `.bin`, or your verified **Weeablo 0.1.3** BIN for a direct upgrade. The installer requires Python 3.11+, `xdelta3`, and ~1 GB free space.
+Use your original **Japanese PS1 disc (`SLPS-01416`)** as a single raw MODE2/2352 `.bin`, or your verified **Weeablo 0.1.4** BIN for a direct upgrade. The installer requires Python 3.11+, `xdelta3`, and ~1 GB free space.
 
 ```sh
 # macOS: brew install xdelta | Debian/Ubuntu: sudo apt install xdelta3

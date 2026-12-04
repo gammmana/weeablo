@@ -1,5 +1,9 @@
 # Weeablo changelog
 
+## 0.1.5 (2026-12-03)
+
+- Placing items or merging gold in Griswold’s shared storage now plays the PlayStation inventory’s item-specific placement sounds (including deposits, withdrawals, gold merges, and returning a lifted item to its original cell). Pickup, rejection, card retry and silent Cross cancellation stay unchanged.
+
 ## 0.1.4 (2026-11-30)
 
 - Griswold’s shared storage now opens after restarting the emulator and restoring a state made on this build. Circle retries the card and shows **Card ready** or **Retry failed**.
