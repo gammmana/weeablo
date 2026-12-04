@@ -1,0 +1,36 @@
+name: Publish Weeablo Updater 1.0.1
+
+on:
+  create:
+  push:
+    branches:
+      - release/publish-updater-1.0.1
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-weeablo-updater-1.0.1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'gammmana/weeablo' &&
+      github.ref == 'refs/heads/release/publish-updater-1.0.1' &&
+      (github.event_name == 'push' || github.event.ref_type == 'branch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify and publish the reviewed updater
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHER_SHA256: f949cb3d33dead6925aca1d239bdc5ac8622cf4ec4551d50fd8986a1a3651fd2
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          script="$RUNNER_TEMP/weeablo-publish-updater.py"
+          curl --fail --silent --show-error --location             --proto '=https' --proto-redir '=https'             --connect-timeout 15 --max-time 60             "https://raw.githubusercontent.com/gammmana/weeablo/$GITHUB_SHA/.release/publish_updater.py"             -o "$script"
+          printf '%s  %s\n' "$PUBLISHER_SHA256" "$script" | sha256sum --check --status
+          python3 "$script"
